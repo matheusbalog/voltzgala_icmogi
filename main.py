@@ -1,15 +1,44 @@
 import re
-import sqlite3
+import os
+import secrets
 import bcrypt
 from html import escape
-from fastapi import FastAPI, Form, Request
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
+from pydantic import BaseModel
 from itsdangerous import BadSignature, SignatureExpired, TimestampSigner
 
-from database import get_connection, init_db
+from database import INTEGRITY_ERRORS, get_connection, init_db
 
 app = FastAPI()
-signer = TimestampSigner("troque-por-uma-chave-secreta-forte")
+secret_key = os.getenv("SECRET_KEY")
+if os.getenv("DATABASE_URL") and not secret_key:
+    raise RuntimeError("SECRET_KEY must be configured when DATABASE_URL is set.")
+signer = TimestampSigner(secret_key or secrets.token_urlsafe(32))
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "https://matheusbalog.github.io,http://localhost:8000,http://127.0.0.1:8000",
+    ).split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+
+class CPFVerification(BaseModel):
+    cpf: str
+
+
+class VoteSubmission(BaseModel):
+    token: str
+    votes: dict[str, str]
 
 # Coloque aqui suas categorias e opções reais
 CATEGORIES = {
@@ -316,6 +345,13 @@ def get_verified_cpf(request: Request) -> str | None:
         return None
 
 
+def cpf_from_token(token: str) -> str | None:
+    try:
+        return signer.unsign(token, max_age=600).decode("utf-8")
+    except (BadSignature, SignatureExpired):
+        return None
+
+
 def get_logged_admin(request: Request):
     token = request.cookies.get("admin_session")
     if not token:
@@ -370,6 +406,70 @@ def render_placar() -> str:
     return "".join(html)
 
 
+@app.post("/api/verify-cpf")
+def api_verify_cpf(payload: CPFVerification):
+    cpf_limpo = validar_cpf(payload.cpf)
+    if not cpf_limpo:
+        raise HTTPException(status_code=400, detail="CPF inválido.")
+
+    votadas = get_voted_categories(cpf_limpo)
+    pendentes = {
+        cat: opts for cat, opts in CATEGORIES.items() if cat not in votadas
+    }
+    if not pendentes:
+        raise HTTPException(
+            status_code=409, detail="Este CPF já votou em todas as categorias."
+        )
+
+    return {
+        "token": signer.sign(cpf_limpo).decode("utf-8"),
+        "masked_cpf": mascarar_cpf(cpf_limpo),
+        "categories": pendentes,
+    }
+
+
+@app.post("/api/vote")
+def api_submit_vote(payload: VoteSubmission):
+    cpf_limpo = cpf_from_token(payload.token)
+    if not cpf_limpo:
+        raise HTTPException(
+            status_code=401, detail="Etapa expirada. Informe o CPF novamente."
+        )
+
+    votadas = get_voted_categories(cpf_limpo)
+    pendentes = {
+        cat: opts for cat, opts in CATEGORIES.items() if cat not in votadas
+    }
+    if not pendentes:
+        raise HTTPException(
+            status_code=409, detail="Este CPF já votou em todas as categorias."
+        )
+    if set(payload.votes) != set(pendentes):
+        raise HTTPException(
+            status_code=400, detail="Selecione uma opção em todas as categorias."
+        )
+
+    votos_para_salvar = []
+    for categoria, opcoes in pendentes.items():
+        escolha = payload.votes[categoria]
+        if escolha not in opcoes:
+            raise HTTPException(status_code=400, detail="Opção de voto inválida.")
+        votos_para_salvar.append((cpf_limpo, categoria, escolha))
+
+    try:
+        with get_connection() as conn:
+            conn.executemany(
+                "INSERT INTO votes (cpf, category, choice) VALUES (?, ?, ?)",
+                votos_para_salvar,
+            )
+    except INTEGRITY_ERRORS:
+        raise HTTPException(
+            status_code=409, detail="Este CPF já registrou voto em uma categoria."
+        ) from None
+
+    return {"message": "Voto registrado com sucesso."}
+
+
 @app.get("/", response_class=HTMLResponse)
 def passo_cpf():
     content = """
@@ -397,7 +497,7 @@ def passo_cpf():
 
 
 @app.post("/passo-cpf")
-def validar_passo_cpf(cpf: str = Form(...)):
+def validar_passo_cpf(request: Request, cpf: str = Form(...)):
     cpf_limpo = validar_cpf(cpf)
     if not cpf_limpo:
         return HTMLResponse(
@@ -420,6 +520,7 @@ def validar_passo_cpf(cpf: str = Form(...)):
         max_age=600,
         httponly=True,
         samesite="lax",
+        secure=request.url.scheme == "https",
     )
     return redirect
 
@@ -498,7 +599,7 @@ async def vote(request: Request):
                 "INSERT INTO votes (cpf, category, choice) VALUES (?, ?, ?)",
                 votos_para_salvar,
             )
-    except sqlite3.IntegrityError:
+    except INTEGRITY_ERRORS:
         return HTMLResponse(
             page_html("Voto registrado", "Votação", '<p class="notice">Este CPF já registrou voto em uma das categorias.</p><p><a class="text-link" href="/">Voltar ao início</a></p>'),
             status_code=400,
@@ -546,7 +647,7 @@ def admin_page(request: Request):
 
 
 @app.post("/admin/login")
-def admin_login(username: str = Form(...), password: str = Form(...)):
+def admin_login(request: Request, username: str = Form(...), password: str = Form(...)):
     username = username.strip().lower()
     with get_connection() as conn:
         admin = conn.execute(
@@ -567,6 +668,7 @@ def admin_login(username: str = Form(...), password: str = Form(...)):
         max_age=28800,
         httponly=True,
         samesite="lax",
+        secure=request.url.scheme == "https",
     )
     return redirect
 

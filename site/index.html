@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#190609" />
+    <meta
+      name="description"
+      content="Voltz Gala IC Mogi — a noite de honrar quem serviu."
+    />
+    <title>Voltz Gala IC Mogi | Premiação 2k26</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="config.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./">
+        Voltz Gala
+        <small>Premiação 2k26</small>
+      </a>
+      <nav class="header-nav" aria-label="Navegação principal">
+        <a href="#votacao">Votação</a>
+        <a id="admin-link" href="#">Admin</a>
+      </nav>
+    </header>
+
+    <main>
+      <p class="eyebrow">Eleve Voltz &nbsp; / &nbsp; IC Mogi</p>
+      <section class="hero entry-layout">
+        <div class="hero-copy">
+          <div class="section-label">
+            <span>01 /</span>
+            <span>Uma noite de reconhecimento</span>
+          </div>
+          <h1>Voltz<br />Gala<br />IC Mogi</h1>
+          <p>
+            A noite de honrar quem serviu. Escolha com carinho quem marcou o
+            nosso ano.
+          </p>
+          <p class="hero-note">SÁBADO &nbsp; // &nbsp; 12.12 &nbsp; // &nbsp; 19H</p>
+        </div>
+
+        <section class="entry-card" id="votacao" aria-labelledby="entry-title">
+          <span class="card-kicker">01 / Identificação</span>
+          <h2 id="entry-title">Seu voto começa aqui.</h2>
+          <p class="muted">
+            Informe seu CPF para acessar as categorias. Ele será usado somente
+            para garantir um voto por pessoa.
+          </p>
+          <form id="cpf-form">
+            <label class="field-label" for="cpf">CPF</label>
+            <input
+              id="cpf"
+              name="cpf"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="000.000.000-00"
+              required
+            />
+            <button class="button" type="submit">
+              Continuar para votação &nbsp; →
+            </button>
+          </form>
+          <p class="privacy-note">Seu CPF não será exibido nos resultados.</p>
+        </section>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <section id="ballot" class="ballot" hidden aria-labelledby="ballot-title">
+        <div class="form-top">
+          <div>
+            <div class="section-label">
+              <span>02 /</span>
+              <span>Votação</span>
+            </div>
+            <h2 id="ballot-title">Escolha quem fez a diferença.</h2>
+            <p class="muted">
+              Vote em quem você viu servir com dedicação, alegria e constância.
+            </p>
+          </div>
+          <p id="cpf-badge" class="cpf-badge"></p>
+        </div>
+        <form id="vote-form">
+          <div id="categories" class="category-list"></div>
+          <button class="button submit-button" type="submit">
+            Confirmar meus votos &nbsp; →
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Eleve Voltz &nbsp;·&nbsp; Noite de honrar quem serviu.</p>
+      <p>VOLTZ GALA &nbsp; / &nbsp; 2K26</p>
+    </footer>
+  </body>
+</html>

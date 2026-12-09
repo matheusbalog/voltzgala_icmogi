@@ -1,8 +1,7 @@
-import sqlite3
 from getpass import getpass
 import bcrypt
 
-from database import get_connection, init_db
+from database import INTEGRITY_ERRORS, get_connection, init_db
 
 
 def main():
@@ -28,7 +27,7 @@ def main():
                 (username, pw_hash),
             )
         print(f"Admin '{username}' criado com sucesso.")
-    except sqlite3.IntegrityError:
+    except INTEGRITY_ERRORS:
         with get_connection() as conn:
             conn.execute(
                 "UPDATE admins SET password_hash = ? WHERE username = ?",
