@@ -14,7 +14,16 @@ def init_db():
         conn.execute("""
             CREATE TABLE IF NOT EXISTS votes (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                cpf TEXT UNIQUE NOT NULL,
-                choice TEXT NOT NULL
+                cpf TEXT NOT NULL,
+                category TEXT NOT NULL,
+                choice TEXT NOT NULL,
+                UNIQUE(cpf, category)
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS admins (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL
             )
         """)
