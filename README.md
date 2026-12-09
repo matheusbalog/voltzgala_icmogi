@@ -31,16 +31,14 @@ python create_admin.py
 ### 2. Site no GitHub Pages
 
 1. Em **Settings → Pages**, selecione **GitHub Actions** como origem.
-2. Em **Settings → Secrets and variables → Actions → Variables**, crie a
-   variável `API_URL` com a URL HTTPS do Web Service Render, sem barra final.
+2. O workflow já usa a URL do Web Service Render deste projeto. Se o domínio
+   da API mudar, atualize a variável `API_URL` em
+   **Settings → Secrets and variables → Actions → Variables**.
 3. Envie as alterações para a branch `master`. O workflow publica a pasta
    `site/` em `https://matheusbalog.github.io/voltzgala_icmogi/`.
 
-Se a branch já estiver atualizada quando `API_URL` for definida, execute
-**Deploy GitHub Pages** manualmente na aba **Actions**.
-
-O workflow falha com uma mensagem explícita se `API_URL` ainda não estiver
-configurada.
+O workflow usa a variável `API_URL` quando definida; caso contrário, usa o
+domínio Render configurado neste projeto.
 
 ## Configuração da votação
 

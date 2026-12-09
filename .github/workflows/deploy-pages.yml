@@ -28,10 +28,10 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Configure API URL
         env:
-          API_URL: ${{ vars.API_URL }}
+          API_URL: ${{ vars.API_URL || 'https://voltz-gala-ic-mogi-api.onrender.com' }}
         run: |
           if [ -z "$API_URL" ]; then
-            echo "::error::Set the API_URL repository variable to the Render service URL."
+            echo "::error::The Render API URL is not configured."
             exit 1
           fi
           node -e 'require("fs").writeFileSync("site/config.js", "window.VOLTZ_API_URL = " + JSON.stringify(process.env.API_URL.replace(/\/+$/, "")) + ";\n")'
